@@ -159,8 +159,13 @@ def backup(conn, path: Path, include_secrets=False):
                         if name == "profile.json" and not include_secrets:
                             data = json.dumps(_without_secrets(json.loads(data)), indent=2).encode()
                         write(name, data)
-                if include_secrets and config.ENV_PATH.is_file():
-                    write(".env", config.ENV_PATH.read_bytes())
+                if include_secrets:
+                    from workfolio.local_settings import KEY_FILE, SETTINGS_FILE, migrate_settings
+                    migrate_settings(config.ENV_PATH)
+                    for name in (SETTINGS_FILE, KEY_FILE):
+                        source = config.APP_DIR / name
+                        if source.is_file():
+                            write(name, source.read_bytes())
                 for directory in (config.TAILORED_DIR, config.COVER_LETTER_DIR, config.APP_DIR / "reviews", config.APP_DIR / "analysis", config.LOG_DIR / "applications"):
                     if not directory.exists():
                         continue

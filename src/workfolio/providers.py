@@ -2,11 +2,11 @@
 from __future__ import annotations
 
 import os
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Mapping
 
-from dotenv import dotenv_values
+from workfolio.local_settings import migrate_settings
 
 GEMINI_BASE = "https://generativelanguage.googleapis.com/v1beta/openai"
 DEFAULT_GEMINI_MODEL = "gemini-2.0-flash"
@@ -21,15 +21,8 @@ class ProviderSettings:
 
 
 def read_environment(user_env: Path, project_env: Path, environ: Mapping[str, str] | None = None) -> dict[str, str]:
-    """Process settings override user .env, which overrides the project .env.
-
-    Read only these explicit files. Do not search parent directories or interpolate
-    credentials into other values.
-    """
-    values = {}
-    for path in (project_env, user_env):
-        if path.is_file():
-            values.update({key: value for key, value in dotenv_values(path, interpolate=False).items() if value is not None})
+    """Process settings override encrypted local settings; migrate legacy files."""
+    values = migrate_settings(user_env, project_env)
     values.update(os.environ if environ is None else environ)
     return values
 

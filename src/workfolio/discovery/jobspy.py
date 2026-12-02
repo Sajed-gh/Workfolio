@@ -16,7 +16,7 @@ from jobspy import scrape_jobs
 
 from workfolio import config
 from workfolio.controls import persist_job_metadata
-from workfolio.database import get_connection, init_db, store_jobs
+from workfolio.database import get_connection, init_db
 
 log = logging.getLogger(__name__)
 
@@ -293,74 +293,6 @@ def _run_one_search(
     log.info(msg)
 
     return {"new": new, "existing": existing, "errors": 0, "filtered": filtered, "total": before, "label": label}
-
-
-# -- Single query search -----------------------------------------------------
-
-def search_jobs(
-    query: str,
-    location: str,
-    sites: list[str] | None = None,
-    remote_only: bool = False,
-    results_per_site: int = 50,
-    hours_old: int = 72,
-    proxy: str | None = None,
-    country_indeed: str = "usa",
-) -> dict:
-    """Run a single job search via JobSpy and store results in DB."""
-    if sites is None:
-        sites = ["indeed", "linkedin", "zip_recruiter"]
-
-    proxy_config = parse_proxy(proxy) if proxy else None
-
-    log.info("Search: \"%s\" in %s | sites=%s | remote=%s", query, location, sites, remote_only)
-
-    kwargs = {
-        "site_name": sites,
-        "search_term": query,
-        "location": location,
-        "results_wanted": results_per_site,
-        "hours_old": hours_old,
-        "description_format": "markdown",
-        "country_indeed": country_indeed,
-        "verbose": 2,
-    }
-
-    if remote_only:
-        kwargs["is_remote"] = True
-
-    if proxy_config:
-        kwargs["proxies"] = [proxy_config["jobspy"]]
-
-    if "linkedin" in sites:
-        kwargs["linkedin_fetch_description"] = True
-
-    try:
-        df = scrape_jobs(**kwargs)
-    except Exception as e:
-        log.error("JobSpy search failed: %s", e)
-        return {"error": str(e), "total": 0, "new": 0, "existing": 0}
-
-    total = len(df)
-    log.info("JobSpy returned %d results", total)
-
-    if total == 0:
-        return {"total": 0, "new": 0, "existing": 0}
-
-    if "site" in df.columns:
-        site_counts = df["site"].value_counts()
-        for site, count in site_counts.items():
-            log.info("  %s: %d", site, count)
-
-    conn = init_db()
-    new, existing = store_jobspy_results(conn, df, query)
-    log.info("Stored: %d new, %d already in DB", new, existing)
-
-    db_total = conn.execute("SELECT COUNT(*) FROM jobs").fetchone()[0]
-    pending = conn.execute("SELECT COUNT(*) FROM jobs WHERE detail_scraped_at IS NULL").fetchone()[0]
-    log.info("DB total: %d jobs, %d pending detail scrape", db_total, pending)
-
-    return {"total": total, "new": new, "existing": existing}
 
 
 # -- Full crawl (all queries x all locations) --------------------------------

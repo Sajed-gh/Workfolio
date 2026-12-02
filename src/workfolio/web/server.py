@@ -351,21 +351,8 @@ class Service:
         raise ValueError("Unknown API endpoint.")
 
     def _env(self):
-        result = {}
-        if config.ENV_PATH.exists():
-            for line in config.ENV_PATH.read_text().splitlines():
-                if "=" in line and not line.lstrip().startswith("#"):
-                    key, value = line.split("=", 1)
-                    value = value.strip()
-                    if value.startswith('"'):
-                        try:
-                            value = json.loads(value)
-                        except ValueError:
-                            value = value.strip('"')
-                    else:
-                        value = value.strip("'")
-                    result[key.strip()] = value
-        return result
+        from workfolio.local_settings import migrate_settings
+        return migrate_settings(config.ENV_PATH)
 
     def post(self, path, body):
         if not isinstance(body, dict):
@@ -554,7 +541,7 @@ class Service:
             values = body.get("values")
             if not isinstance(values, dict) or any(key not in ENV_KEYS for key in values):
                 raise ValueError("Unsupported runtime setting.")
-            existing = self._env()
+            self._env()  # Migrate legacy local settings before saving.
             changed = {}
             for key, value in values.items():
                 if not isinstance(value, str) or any(char in value for char in ("\n", "\r", "\x00")):
@@ -562,8 +549,8 @@ class Service:
                 if key in SECRET_KEYS and not value:
                     continue
                 changed[key] = value
-            existing.update(changed)
-            atomic_write(config.ENV_PATH, ("\n".join(f"{key}={json.dumps(value)}" for key, value in existing.items()) + "\n").encode())
+            from workfolio.local_settings import save_settings
+            save_settings(config.APP_DIR, changed)
             os.environ.update(changed)
         else:
             raise ValueError("Unknown settings section.")
@@ -731,6 +718,7 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def serve(port=8765, open_browser=True):
+    config.load_env()
     server = ThreadingHTTPServer(("127.0.0.1", port), Handler)
     server.daemon_threads = True
     server.service = Service()

@@ -10,14 +10,13 @@ Generates a self-contained HTML dashboard with:
 
 from __future__ import annotations
 
-import os
 import webbrowser
 from html import escape
 from pathlib import Path
 
 from rich.console import Console
 
-from workfolio.config import APP_DIR, DB_PATH
+from workfolio.config import APP_DIR
 from workfolio.database import get_connection
 
 console = Console()

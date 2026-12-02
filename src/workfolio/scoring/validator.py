@@ -68,21 +68,8 @@ FABRICATION_WATCHLIST: set[str] = {
     "certif", "certified", "pmp", "scrum master", "aws certified",
 }
 
-REQUIRED_SECTIONS: set[str] = {"SUMMARY", "TECHNICAL SKILLS", "EXPERIENCE", "PROJECTS", "EDUCATION"}
-
 
 # ── Helpers ───────────────────────────────────────────────────────────────
-
-def _build_skills_set(profile: dict) -> set[str]:
-    """Build the set of allowed skills from the profile's skills_boundary."""
-    boundary = profile.get("skills_boundary", {})
-    allowed: set[str] = set()
-    for category in boundary.values():
-        if isinstance(category, list):
-            allowed.update(s.lower().strip() for s in category)
-        elif isinstance(category, set):
-            allowed.update(s.lower().strip() for s in category)
-    return allowed
 
 
 def sanitize_text(text: str) -> str:
@@ -180,115 +167,6 @@ def validate_json_fields(data: dict, profile: dict, mode: str = "normal") -> dic
                 warnings.append(msg)
 
     return {"passed": len(errors) == 0, "errors": errors, "warnings": warnings}
-
-
-# ── Full Resume Text Validation ───────────────────────────────────────────
-
-def validate_tailored_resume(text: str, profile: dict, original_text: str = "") -> dict:
-    """Programmatic validation of a tailored resume against the user's profile.
-
-    Args:
-        text: The tailored resume text to validate.
-        profile: User profile dict from load_profile().
-        original_text: The original base resume text (for fabrication comparison).
-
-    Returns:
-        {"passed": bool, "errors": list[str], "warnings": list[str]}
-    """
-    errors: list[str] = []
-    warnings: list[str] = []
-    text_lower = text.lower()
-
-    personal = profile.get("personal", {})
-    resume_facts = profile.get("resume_facts", {})
-
-    # 1. Check required sections exist (flexible matching)
-    section_variants: dict[str, list[str]] = {
-        "SUMMARY": ["summary", "professional summary", "profile"],
-        "TECHNICAL SKILLS": ["technical skills", "skills", "tech stack", "core skills", "technologies"],
-        "EXPERIENCE": ["experience", "work experience", "professional experience"],
-        "PROJECTS": ["projects", "personal projects", "key projects", "selected projects"],
-        "EDUCATION": ["education", "academic background"],
-    }
-    for section, variants in section_variants.items():
-        if not any(v in text_lower for v in variants):
-            errors.append(f"Missing required section: {section} (or variant)")
-
-    # 2. Check name preserved (warn, don't error -- we can inject it)
-    full_name = personal.get("full_name", "")
-    if full_name and full_name.lower() not in text_lower:
-        warnings.append(f"Name '{full_name}' missing -- will be injected")
-
-    # 3. Check companies preserved
-    for company in resume_facts.get("preserved_companies", []):
-        if company.lower() not in text_lower:
-            errors.append(f"Company '{company}' missing -- cannot remove real experience")
-
-    # 4. Check projects preserved
-    for project in resume_facts.get("preserved_projects", []):
-        if project.lower() not in text_lower:
-            warnings.append(f"Project '{project}' not found -- may have been renamed")
-
-    # 5. Check school preserved
-    preserved_school = resume_facts.get("preserved_school", "")
-    if preserved_school and preserved_school.lower() not in text_lower:
-        errors.append(f"Education '{preserved_school}' missing")
-
-    # 6. Check contact info preserved (warn, don't error -- we can inject)
-    email = personal.get("email", "")
-    phone = personal.get("phone", "")
-    if email and email.lower() not in text_lower:
-        warnings.append("Email missing -- will be injected")
-    if phone and phone not in text:
-        warnings.append("Phone missing -- will be injected")
-
-    # 7. Scan TECHNICAL SKILLS section for fabricated tools
-    skills_start = text_lower.find("technical skills")
-    skills_end = text_lower.find("experience", skills_start) if skills_start != -1 else -1
-    if skills_start != -1 and skills_end != -1:
-        skills_block = text_lower[skills_start:skills_end]
-        for fake in FABRICATION_WATCHLIST:
-            if len(fake) <= 2:
-                continue
-            if fake in skills_block:
-                errors.append(f"FABRICATED SKILL in Technical Skills: '{fake}'")
-
-    # 8. Scan full document for fabrication watchlist items not in original
-    if original_text:
-        original_lower = original_text.lower()
-        for fake in FABRICATION_WATCHLIST:
-            if len(fake) <= 2:
-                continue
-            if fake in text_lower and fake not in original_lower:
-                warnings.append(f"New tool/skill appeared: '{fake}' (not in original)")
-
-    # 9. Em dashes (should be auto-fixed by sanitize_text, but safety net)
-    if "\u2014" in text or "\u2013" in text:
-        errors.append("Contains em dash or en dash.")
-
-    # 10. Banned words (word-boundary matching)
-    found_banned = [w for w in BANNED_WORDS if re.search(r"\b" + re.escape(w) + r"\b", text_lower)]
-    if found_banned:
-        errors.append(f"Banned words: {', '.join(found_banned[:5])}")
-
-    # 11. LLM self-talk leak detection
-    found_leaks = [p for p in LLM_LEAK_PHRASES if p in text_lower]
-    if found_leaks:
-        errors.append(f"LLM self-talk: '{found_leaks[0]}'")
-
-    # 12. Duplicate section detection
-    for section_name in ["summary", "experience", "education", "projects"]:
-        count = text_lower.count(f"\n{section_name}\n") + text_lower.count(f"\n{section_name} \n")
-        if text_lower.startswith(f"{section_name}\n"):
-            count += 1
-        if count > 1:
-            errors.append(f"Section '{section_name}' appears {count} times.")
-
-    return {
-        "passed": len(errors) == 0,
-        "errors": errors,
-        "warnings": warnings,
-    }
 
 
 # ── Cover Letter Validation ──────────────────────────────────────────────

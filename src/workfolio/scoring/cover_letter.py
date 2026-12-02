@@ -5,7 +5,6 @@ postings. All personal data (name, skills, achievements) comes from the user's
 profile at runtime. No hardcoded personal information.
 """
 
-import json
 import logging
 import re
 import time
@@ -13,7 +12,7 @@ from datetime import datetime, timezone
 
 from workfolio.controls import LimitReached
 from workfolio.config import COVER_LETTER_DIR, RESUME_PATH, load_profile
-from workfolio.database import get_connection, get_jobs_by_stage
+from workfolio.database import get_connection
 from workfolio.llm import get_client
 from workfolio.scoring.validator import (
     BANNED_WORDS,

@@ -25,7 +25,7 @@ from workfolio.apply.queue import claim_job
 from workfolio.apply.runner import AgentRunner
 from workfolio.apply.agent_protocol import make_mcp_config as _make_mcp_config
 from workfolio.database import get_connection
-from workfolio.application_state import record_result, mark_manually, reset_failures, release_claim
+from workfolio.application_state import record_result, reset_failures, release_claim
 from workfolio.controls import screening_state
 from workfolio.apply import prompt as prompt_mod
 from workfolio.apply.verification import capture_baseline, capture_evidence
@@ -35,8 +35,7 @@ from workfolio.apply.chrome import (
     BASE_CDP_PORT,
 )
 from workfolio.apply.dashboard import (
-    init_worker, update_state, add_event, get_state,
-    render_full, get_totals,
+    init_worker, update_state, add_event, render_full, get_totals,
 )
 
 logger = logging.getLogger(__name__)
@@ -131,11 +130,6 @@ def gen_prompt(target_url: str, min_score: int = 7,
     mcp_path.write_text(json.dumps(_make_mcp_config(port)), encoding="utf-8")
 
     return prompt_file
-
-
-def mark_job(url: str, status: str, reason: str | None = None) -> None:
-    """Compatibility wrapper for callers using the launcher utilities."""
-    mark_manually(get_connection(), url, status, reason)
 
 
 def reset_failed() -> int:

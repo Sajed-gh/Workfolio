@@ -4,7 +4,6 @@ resume.txt
 resume.pdf
 *.env
 .env.*
-!.env.example
 scripts
 tests
 
@@ -45,3 +44,12 @@ Thumbs.db
 
 # Local resume/profile assessment reports
 analysis/
+
+# Encrypted local settings and encryption key
+settings.enc
+.settings.key
+.settings-*
+
+# Local tool caches
+.pytest_cache/
+.ruff_cache/

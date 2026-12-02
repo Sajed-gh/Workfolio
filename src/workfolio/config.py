@@ -183,7 +183,7 @@ DEFAULTS = {
 
 
 def load_env():
-    """Load the same explicit environment files used by connection checks."""
+    """Load encrypted local settings, importing legacy .env files once."""
     from workfolio.providers import read_environment
     os.environ.update(read_environment(ENV_PATH, Path.cwd() / ".env"))
 

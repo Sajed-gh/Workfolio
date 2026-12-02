@@ -4,7 +4,7 @@ Interactive flow that creates ~/.workfolio/ with:
   - resume.txt (and optionally resume.pdf)
   - profile.json
   - searches.yaml
-  - .env (LLM API key)
+  - settings.enc (encrypted runtime settings and API keys)
 """
 
 from __future__ import annotations
@@ -13,7 +13,6 @@ import json
 import shutil
 from pathlib import Path
 
-import typer
 from rich.console import Console
 from rich.panel import Panel
 from rich.prompt import Confirm, Prompt
@@ -255,12 +254,12 @@ def _setup_ai_features() -> None:
     env_lines = ["# Workfolio configuration", ""]
 
     if provider == "gemini":
-        api_key = Prompt.ask("Gemini API key (from aistudio.google.com)")
+        api_key = Prompt.ask("Gemini API key (from aistudio.google.com)", password=True)
         model = Prompt.ask("Model", default="gemini-2.0-flash")
         env_lines.append(f"GEMINI_API_KEY={api_key}")
         env_lines.append(f"LLM_MODEL={model}")
     elif provider == "openai":
-        api_key = Prompt.ask("OpenAI API key")
+        api_key = Prompt.ask("OpenAI API key", password=True)
         model = Prompt.ask("Model", default="gpt-4o-mini")
         env_lines.append(f"OPENAI_API_KEY={api_key}")
         env_lines.append(f"LLM_MODEL={model}")
@@ -271,8 +270,11 @@ def _setup_ai_features() -> None:
         env_lines.append(f"LLM_MODEL={model}")
 
     env_lines.append("")
-    ENV_PATH.write_text("\n".join(env_lines), encoding="utf-8")
-    console.print(f"[green]AI configuration saved to {ENV_PATH}[/green]")
+    from workfolio.local_settings import migrate_settings, save_settings
+    migrate_settings(ENV_PATH)
+    values = dict(line.split("=", 1) for line in env_lines if "=" in line)
+    save_settings(APP_DIR, values)
+    console.print("[green]AI configuration encrypted and saved locally.[/green]")
 
 
 # ---------------------------------------------------------------------------
@@ -304,20 +306,13 @@ def _setup_auto_apply() -> None:
     # Optional: CapSolver for CAPTCHAs
     console.print("\n[dim]Some job sites use CAPTCHAs. CapSolver can handle them automatically.[/dim]")
     if Confirm.ask("Configure CapSolver API key? (optional)", default=False):
-        capsolver_key = Prompt.ask("CapSolver API key")
-        # Append to existing .env or create
-        if ENV_PATH.exists():
-            existing = ENV_PATH.read_text(encoding="utf-8")
-            if "CAPSOLVER_API_KEY" not in existing:
-                ENV_PATH.write_text(
-                    existing.rstrip() + f"\nCAPSOLVER_API_KEY={capsolver_key}\n",
-                    encoding="utf-8",
-                )
-        else:
-            ENV_PATH.write_text(f"# Workfolio configuration\nCAPSOLVER_API_KEY={capsolver_key}\n", encoding="utf-8")
+        capsolver_key = Prompt.ask("CapSolver API key", password=True)
+        from workfolio.local_settings import migrate_settings, save_settings
+        migrate_settings(ENV_PATH)
+        save_settings(APP_DIR, {"CAPSOLVER_API_KEY": capsolver_key})
         console.print("[green]CapSolver key saved.[/green]")
     else:
-        console.print("[dim]Skipped. Add CAPSOLVER_API_KEY to .env later if needed.[/dim]")
+        console.print("[dim]Skipped. Add the key in Profile & setup → API keys & runtime later if needed.[/dim]")
 
 
 # ---------------------------------------------------------------------------

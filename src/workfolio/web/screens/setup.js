@@ -73,8 +73,9 @@ function drawSetup() {
 </details>`;
   }
   if (state.setupTab === 'env') {
-    body = `<form id="env-form">
-<div class="form-grid">${Object.entries(data.env).map(([key, item]) => input(key.replaceAll('_', ' '), key, item.value, key.endsWith('KEY') ? 'password' : 'text', `placeholder="${item.configured ? 'Configured — leave blank to keep' : 'Not configured'}"`)).join('')}</div>
+    body = `<p class="subtle">API keys are encrypted in your local workspace on this computer. Saved keys are never sent back to this page. Leave a key blank to keep it.</p>
+<form id="env-form" autocomplete="off">
+<div class="form-grid">${Object.entries(data.env).map(([key, item]) => input(key.replaceAll('_', ' '), key, key.endsWith('KEY') ? '' : item.value, key.endsWith('KEY') ? 'password' : 'text', `autocomplete="off" spellcheck="false" placeholder="${item.configured ? 'Configured — leave blank to keep' : 'Not configured'}"`)).join('')}</div>
 <button class="button">Save runtime settings</button>
 </form>
 <div class="section-label">Runtime</div>

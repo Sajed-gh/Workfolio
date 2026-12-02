@@ -216,7 +216,7 @@ def apply(
             raise typer.Exit(code=1)
 
     if gen:
-        from workfolio.apply.launcher import gen_prompt, BASE_CDP_PORT
+        from workfolio.apply.launcher import gen_prompt
         target = url or ""
         if not target:
             console.print("[red]--gen requires --url to specify which job.[/red]")
@@ -756,7 +756,7 @@ def doctor() -> None:
     import shutil
     from workfolio.config import (
         load_env, PROFILE_PATH, RESUME_PATH, RESUME_PDF_PATH,
-        SEARCH_CONFIG_PATH, ENV_PATH, get_chrome_path,
+        SEARCH_CONFIG_PATH, get_chrome_path,
     )
 
     load_env()
@@ -811,7 +811,7 @@ def doctor() -> None:
         results.append(("LLM API key", ok_mark, f"Local: {os.environ.get('LLM_URL')}"))
     else:
         results.append(("LLM API key", fail_mark,
-                        "Set GEMINI_API_KEY in ~/.workfolio/.env (run 'workfolio init')"))
+                        "Save your API key in Profile & setup → API keys & runtime"))
 
     # --- Tier 3 checks ---
     # Claude Code CLI
@@ -844,7 +844,7 @@ def doctor() -> None:
         results.append(("CapSolver API key", ok_mark, "CAPTCHA solving enabled"))
     else:
         results.append(("CapSolver API key", "[dim]optional[/dim]",
-                        "Set CAPSOLVER_API_KEY in .env for CAPTCHA solving"))
+                        "Save your CapSolver key in Profile & setup → API keys & runtime"))
 
     # --- Render results ---
     console.print()
