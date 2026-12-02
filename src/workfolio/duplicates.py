@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-import re
 import math
+import re
 import sqlite3
 import unicodedata
 from collections import defaultdict
@@ -234,9 +234,11 @@ def structured_identity(posting: dict) -> dict:
     salary = salary if isinstance(salary, dict) else {}
     value = salary.get("value")
     value = value if isinstance(value, dict) else {}
-    number = lambda item: item if isinstance(item, (int, float)) and not isinstance(item, bool) and math.isfinite(item) and item >= 0 else None
+    def number(item):
+        return item if isinstance(item, (int, float)) and not isinstance(item, bool) and math.isfinite(item) and item >= 0 else None
+
     result = {"company": company or None, "requisition_id": requisition}
-    for key, value in {
+    for key, field_value in {
         "title": posting.get("title"), "country": country,
         "location": ", ".join(str(address[key]) for key in ("addressLocality", "addressRegion") if address.get(key)) if isinstance(address, dict) else None,
         "employment_type": posting.get("employmentType") if isinstance(posting.get("employmentType"), str) else None,
@@ -244,6 +246,6 @@ def structured_identity(posting: dict) -> dict:
         "salary_currency": salary.get("currency"), "salary_interval": value.get("unitText"),
         "salary_min": number(value.get("minValue", value.get("value"))), "salary_max": number(value.get("maxValue", value.get("value"))),
     }.items():
-        if value is not None and value != "":
-            result[key] = value
+        if field_value is not None and field_value != "":
+            result[key] = field_value
     return result

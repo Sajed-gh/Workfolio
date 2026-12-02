@@ -22,8 +22,8 @@ from urllib.parse import urljoin
 from bs4 import BeautifulSoup
 from playwright.sync_api import sync_playwright
 
-from workfolio.duplicates import structured_identity
 from workfolio.database import init_db
+from workfolio.duplicates import structured_identity
 from workfolio.llm import get_client
 
 log = logging.getLogger(__name__)

@@ -20,8 +20,8 @@ from html.parser import HTMLParser
 import yaml
 
 from workfolio import config
-from workfolio.controls import persist_job_metadata
 from workfolio.config import CONFIG_DIR
+from workfolio.controls import persist_job_metadata
 from workfolio.database import get_connection, init_db
 
 log = logging.getLogger(__name__)

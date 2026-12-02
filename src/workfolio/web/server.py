@@ -22,15 +22,23 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
 from workfolio import config
-from workfolio.database import get_stats, init_db, get_connection
-from workfolio.workflow import NextSteps
-from workfolio.application_state import mark_manually, retry_reviewed, reset_failures
+from workfolio.application_state import mark_manually, reset_failures, retry_reviewed
+from workfolio.controls import (
+    approve_answers,
+    approve_eligibility,
+    eligibility,
+    policy,
+    save_answer,
+    save_policy,
+    screening_state,
+    spending_summary,
+)
+from workfolio.database import get_connection, get_stats, init_db
 from workfolio.duplicates import DuplicateIndex, mark_separate, restore_check
+from workfolio.operations import analytics, recover, recoverable
 from workfolio.review import approve_resume, generate_review, is_approved
 from workfolio.tracker import history, list_applications, summary, update_application
-from workfolio.controls import (policy, screening_state, save_answer, approve_answers, save_policy,
-                                 spending_summary, eligibility, approve_eligibility)
-from workfolio.operations import analytics, recoverable, recover
+from workfolio.workflow import NextSteps
 
 ASSETS = Path(__file__).parent
 MASK = "[saved — unchanged]"

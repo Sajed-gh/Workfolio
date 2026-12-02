@@ -4,12 +4,13 @@ from __future__ import annotations
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from workfolio.controls import eligibility, utcnow, persist_job_metadata
+from workfolio.controls import eligibility, persist_job_metadata, utcnow
 from workfolio.duplicates import canonical_url
 
 
 def fetch_details(url):
     from playwright.sync_api import sync_playwright
+
     from workfolio.enrichment.detail import scrape_detail_page
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch(headless=True)
@@ -52,10 +53,10 @@ def import_job(conn, url, title=None, company=None, fetch=None):
 
 def prepare_job(url, min_score=7):
     from workfolio.database import get_connection
-    from workfolio.scoring.scorer import run_scoring
-    from workfolio.scoring.tailor import run_tailoring
     from workfolio.scoring.cover_letter import run_cover_letters
     from workfolio.scoring.pdf import convert_to_pdf
+    from workfolio.scoring.scorer import run_scoring
+    from workfolio.scoring.tailor import run_tailoring
     conn = get_connection()
     job = dict(conn.execute("SELECT * FROM jobs WHERE url=?", (url,)).fetchone())
     from workfolio.duplicates import DuplicateIndex

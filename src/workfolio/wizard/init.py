@@ -356,7 +356,7 @@ def run_wizard() -> None:
     console.print()
 
     # Done — show tier status
-    from workfolio.config import get_tier, TIER_LABELS, TIER_COMMANDS
+    from workfolio.config import TIER_COMMANDS, TIER_LABELS, get_tier
 
     tier = get_tier()
 

@@ -1,5 +1,6 @@
 """One browser-agent attempt, with bounded process lifetime and evidence capture."""
 from __future__ import annotations
+
 import json
 import logging
 import os
@@ -14,13 +15,13 @@ from pathlib import Path
 from typing import Callable
 
 from workfolio import config
-from workfolio.controls import eligibility, screening_state, capture_questions
-from workfolio.budget import reserve, settle, release, uncertain, estimate_reservation, LimitReached
-from workfolio.duplicates import DuplicateIndex
 from workfolio.apply import prompt as prompt_mod
-from workfolio.apply.agent_protocol import make_mcp_config, claude_command, AgentOutput
-from workfolio.apply.verification import verified_receipt, result_code
-from workfolio.apply.dashboard import get_state, update_state, add_event
+from workfolio.apply.agent_protocol import AgentOutput, claude_command, make_mcp_config
+from workfolio.apply.dashboard import add_event, get_state, update_state
+from workfolio.apply.verification import result_code, verified_receipt
+from workfolio.budget import LimitReached, estimate_reservation, release, reserve, settle, uncertain
+from workfolio.controls import capture_questions, eligibility, screening_state
+from workfolio.duplicates import DuplicateIndex
 
 logger = logging.getLogger(__name__)
 

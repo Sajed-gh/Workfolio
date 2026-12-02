@@ -21,22 +21,30 @@ from rich.console import Console
 from rich.live import Live
 
 from workfolio import config
-from workfolio.apply.queue import claim_job
-from workfolio.apply.runner import AgentRunner
-from workfolio.apply.agent_protocol import make_mcp_config as _make_mcp_config
-from workfolio.database import get_connection
-from workfolio.application_state import record_result, reset_failures, release_claim
-from workfolio.controls import screening_state
+from workfolio.application_state import record_result, release_claim, reset_failures
 from workfolio.apply import prompt as prompt_mod
-from workfolio.apply.verification import capture_baseline, capture_evidence
+from workfolio.apply.agent_protocol import make_mcp_config as _make_mcp_config
 from workfolio.apply.chrome import (
-    launch_chrome, cleanup_worker, kill_all_chrome,
-    reset_worker_dir, cleanup_on_exit, _kill_process_tree,
     BASE_CDP_PORT,
+    _kill_process_tree,
+    cleanup_on_exit,
+    cleanup_worker,
+    kill_all_chrome,
+    launch_chrome,
+    reset_worker_dir,
 )
 from workfolio.apply.dashboard import (
-    init_worker, update_state, add_event, render_full, get_totals,
+    add_event,
+    get_totals,
+    init_worker,
+    render_full,
+    update_state,
 )
+from workfolio.apply.queue import claim_job
+from workfolio.apply.runner import AgentRunner
+from workfolio.apply.verification import capture_baseline, capture_evidence
+from workfolio.controls import screening_state
+from workfolio.database import get_connection
 
 logger = logging.getLogger(__name__)
 
@@ -379,14 +387,14 @@ def main(limit: int = 1, target_url: str | None = None,
             console.print("\n[yellow]Skipping current job(s)... (Ctrl+C again to STOP)[/yellow]")
             # Kill all active Claude processes to skip current jobs
             with _claude_lock:
-                for wid, cproc in list(_claude_procs.items()):
+                for cproc in list(_claude_procs.values()):
                     if cproc.poll() is None:
                         _kill_process_tree(cproc.pid)
         else:
             console.print("\n[red bold]STOPPING[/red bold]")
             _stop_event.set()
             with _claude_lock:
-                for wid, cproc in list(_claude_procs.items()):
+                for cproc in list(_claude_procs.values()):
                     if cproc.poll() is None:
                         _kill_process_tree(cproc.pid)
             kill_all_chrome()

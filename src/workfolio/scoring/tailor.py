@@ -15,8 +15,8 @@ import re
 import time
 from datetime import datetime, timezone
 
-from workfolio.controls import LimitReached
 from workfolio.config import RESUME_PATH, TAILORED_DIR, load_profile
+from workfolio.controls import LimitReached
 from workfolio.database import get_connection, get_jobs_by_stage
 from workfolio.llm import get_client
 from workfolio.scoring.validator import (

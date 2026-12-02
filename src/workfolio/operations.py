@@ -16,9 +16,9 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from workfolio import config
-from workfolio.controls import utcnow
-from workfolio.budget import summarize_costs
 from workfolio.application_state import hold_interrupted
+from workfolio.budget import summarize_costs
+from workfolio.controls import utcnow
 from workfolio.tracker import history, list_applications
 
 

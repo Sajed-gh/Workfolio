@@ -5,8 +5,8 @@ from __future__ import annotations
 import difflib
 import hashlib
 import re
-import sqlite3
 import shlex
+import sqlite3
 from datetime import datetime, timezone
 from html import escape
 from pathlib import Path

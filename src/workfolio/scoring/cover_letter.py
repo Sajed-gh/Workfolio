@@ -10,8 +10,8 @@ import re
 import time
 from datetime import datetime, timezone
 
-from workfolio.controls import LimitReached
 from workfolio.config import COVER_LETTER_DIR, RESUME_PATH, load_profile
+from workfolio.controls import LimitReached
 from workfolio.database import get_connection
 from workfolio.llm import get_client
 from workfolio.scoring.validator import (
@@ -222,8 +222,7 @@ def run_cover_letters(min_score: int = 7, limit: int = 20,
 
     # Convert rows to dicts
     if jobs and not isinstance(jobs[0], dict):
-        columns = jobs[0].keys()
-        jobs = [dict(zip(columns, row)) for row in jobs]
+        jobs = [dict(row) for row in jobs]
 
     COVER_LETTER_DIR.mkdir(parents=True, exist_ok=True)
     log.info(

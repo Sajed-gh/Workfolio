@@ -7,8 +7,8 @@ import math
 import re
 
 from workfolio import config
-from workfolio.policy import DEFAULTS, utcnow, profile_data, setting, put_setting, policy, save_policy
-from workfolio.budget import LimitReached, spending_summary, reserve, settle
+from workfolio.budget import LimitReached, reserve, settle, spending_summary
+from workfolio.policy import DEFAULTS, policy, profile_data, put_setting, save_policy, setting, utcnow
 
 
 def _text(value):
@@ -115,7 +115,9 @@ def eligibility(conn, job, profile=None):
     excluded, unknown = [], []
     location = str(job.get("location") or "").casefold()
     description = str(job.get("full_description") or job.get("description") or "").casefold()
-    contains = lambda patterns, text: any(re.search(r"(?<!\w)" + re.escape(p.casefold()) + r"(?!\w)", text) for p in patterns)
+    def contains(patterns, text):
+        return any(re.search(r"(?<!\w)" + re.escape(p.casefold()) + r"(?!\w)", text) for p in patterns)
+
     if rules["blocked_locations"] and contains(rules["blocked_locations"], location):
         excluded.append("Location matches your blocked locations")
     if rules["allowed_locations"]:

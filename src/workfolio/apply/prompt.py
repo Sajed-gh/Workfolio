@@ -5,8 +5,8 @@ how to fill out a job application form using Playwright MCP tools. All
 personal data is loaded from the user's profile -- nothing is hardcoded.
 """
 
-import logging
 import json
+import logging
 import os
 import shutil
 import tempfile
@@ -90,8 +90,8 @@ def _build_profile_summary(profile: dict) -> str:
 
 def _build_location_check(profile: dict, search_config: dict) -> str:
     """Apply the same explicit eligibility boundaries used by the queue."""
-    from workfolio.database import init_db
     from workfolio.controls import policy
+    from workfolio.database import init_db
     rules = policy(init_db(config.DB_PATH))["eligibility"]
     target = profile.get("personal", {}).get("country") or "Not provided"
     return ("== LOCATION AND ELIGIBILITY CHECK ==\n"
@@ -105,8 +105,8 @@ def _build_location_check(profile: dict, search_config: dict) -> str:
 
 def _build_screening_section(profile: dict, job_url: str | None = None) -> str:
     """Only reviewed answers and explicit resume facts may be used."""
-    from workfolio.database import init_db
     from workfolio.controls import screening_state
+    from workfolio.database import init_db
     state = screening_state(init_db(config.DB_PATH), profile, job_url)
     answers = "\n".join(f"Q: {row['question']}\nA: {row['answer']}" for row in state["answers"] if row["answer"])
     return ("== SCREENING ANSWERS ==\n" + answers + "\n"
@@ -370,7 +370,7 @@ def build_prompt(job: dict, tailored_resume: str,
     profile = config.load_profile()
     search_config = config.load_search_config()
     personal = profile["personal"]
-    from workfolio.controls import screening_state, eligibility
+    from workfolio.controls import eligibility, screening_state
     from workfolio.database import init_db
     connection = init_db(config.DB_PATH)
     job_eligibility = eligibility(connection, job, profile)

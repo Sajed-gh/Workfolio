@@ -11,8 +11,8 @@ LLM_MODEL env var overrides the model name for any provider.
 
 import logging
 import math
-import time
 import threading
+import time
 
 import httpx
 
@@ -180,9 +180,9 @@ class LLMClient:
         if not self.record_usage:
             self._usage.value = None
             return call()
+        from workfolio.budget import release, reserve, settle, uncertain
         from workfolio.database import init_db
         from workfolio.policy import policy
-        from workfolio.budget import reserve, settle, release, uncertain
         conn = init_db(config.DB_PATH)
         identifier = reserve(conn, "llm")
         settings = policy(conn)

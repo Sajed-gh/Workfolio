@@ -181,3 +181,32 @@ files can decrypt the settings. This does not replace your laptop's account
 security or disk encryption. Keys are sent to their configured provider when
 making API requests. Ordinary backups exclude the encrypted settings and key;
 explicit backups that include secrets contain both and must be kept private.
+
+## Development checks
+
+Install development tools in the activated virtual environment:
+
+```sh
+python -m pip install -e ".[dev]"
+```
+
+Run the same Python lint check used by GitHub before pushing:
+
+```sh
+python -m ruff check src/
+```
+
+To apply safe automatic fixes, run `python -m ruff check src/ --fix`, review
+its changes, and rerun the check. Ruff checks syntax, unused code, import order,
+and common Python mistakes. Its version and rules are pinned in this repository
+so local checks and GitHub use the same configuration.
+
+Optionally enable automatic checks before each commit:
+
+```sh
+pre-commit install
+pre-commit run --all-files
+```
+
+The hook runs the same source check as CI. To run the separate test suite, use
+`python -m pytest tests/ -q`.

@@ -27,6 +27,9 @@ log = logging.getLogger(__name__)
 
 # Valid pipeline stages (in execution order)
 VALID_STAGES = ("discover", "enrich", "score", "tailor", "cover", "pdf")
+PIPELINE_STAGE_HELP = (
+    f"Pipeline stages to run. Valid: {', '.join(VALID_STAGES)}, all. Defaults to all if omitted."
+)
 
 
 # ---------------------------------------------------------------------------
@@ -35,7 +38,7 @@ VALID_STAGES = ("discover", "enrich", "score", "tailor", "cover", "pdf")
 
 def _bootstrap() -> None:
     """Common setup: load env, create dirs, init DB."""
-    from workfolio.config import load_env, ensure_dirs
+    from workfolio.config import ensure_dirs, load_env
     from workfolio.database import init_db
 
     load_env()
@@ -77,11 +80,7 @@ def init() -> None:
 def run(
     stages: Optional[list[str]] = typer.Argument(
         None,
-        help=(
-            "Pipeline stages to run. "
-            f"Valid: {', '.join(VALID_STAGES)}, all. "
-            "Defaults to 'all' if omitted."
-        ),
+        help=PIPELINE_STAGE_HELP,
     ),
     min_score: int = typer.Option(7, "--min-score", help="Minimum fit score for tailor/cover stages."),
     workers: int = typer.Option(1, "--workers", "-w", help="Parallel threads for discovery/enrichment stages."),
@@ -161,7 +160,8 @@ def apply(
     """Launch auto-apply to submit job applications."""
     _bootstrap()
 
-    from workfolio.config import check_tier, PROFILE_PATH as _profile_path
+    from workfolio.config import PROFILE_PATH as _profile_path
+    from workfolio.config import check_tier
     from workfolio.database import get_connection
 
     # --- Utility modes (no Chrome/Claude needed) ---
@@ -180,7 +180,7 @@ def apply(
                 console.print(f"Reset {count} failed job(s) for retry.", style="green")
         except ValueError as exc:
             console.print(str(exc), style="red", markup=False)
-            raise typer.Exit(1)
+            raise typer.Exit(1) from None
         return
 
     # --- Full apply mode ---
@@ -227,7 +227,7 @@ def apply(
             raise typer.Exit(code=1)
         mcp_path = _profile_path.parent / ".mcp-apply-0.json"
         console.print(f"[green]Wrote prompt to:[/green] {prompt_file}")
-        console.print(f"\n[bold]Run manually:[/bold]")
+        console.print("\n[bold]Run manually:[/bold]")
         console.print(
             f"  claude --model {model} -p "
             f"--mcp-config {mcp_path} "
@@ -279,8 +279,9 @@ def screening(
     """Review the answer bank and unanswered screening questions."""
     _bootstrap()
     from rich.text import Text
+
+    from workfolio.controls import approve_answers, save_answer, screening_state
     from workfolio.database import get_connection
-    from workfolio.controls import screening_state, save_answer, approve_answers
     conn = get_connection()
     try:
         if question is not None or answer is not None:
@@ -290,7 +291,7 @@ def screening(
         state = screening_state(conn, job_url=url)
     except ValueError as exc:
         console.print(str(exc), style="red", markup=False)
-        raise typer.Exit(1)
+        raise typer.Exit(1) from None
     table = Table("Question", "Answer", "Source")
     for row in state["answers"]:
         table.add_row(Text(row["question"]), Text(row["answer"] or "Needs an answer"), Text(row["source"]))
@@ -310,8 +311,10 @@ def policy(file: Optional[str] = typer.Option(None, "--file", help="JSON policy 
     _bootstrap()
     import json
     from pathlib import Path
+
+    from workfolio.controls import policy as read_policy
+    from workfolio.controls import save_policy, spending_summary
     from workfolio.database import get_connection
-    from workfolio.controls import policy as read_policy, save_policy, spending_summary
     try:
         conn = get_connection()
         if file:
@@ -319,7 +322,7 @@ def policy(file: Optional[str] = typer.Option(None, "--file", help="JSON policy 
         console.print_json(data={"policy": read_policy(conn), "today": spending_summary(conn)})
     except (OSError, ValueError) as exc:
         console.print(str(exc), markup=False, style="red")
-        raise typer.Exit(1)
+        raise typer.Exit(1) from None
 
 
 @app.command()
@@ -330,8 +333,9 @@ def eligibility(
 ) -> None:
     """Inspect a job's hard filters and resolve missing eligibility information."""
     _bootstrap()
+    from workfolio.controls import approve_eligibility
+    from workfolio.controls import eligibility as evaluate
     from workfolio.database import get_connection
-    from workfolio.controls import eligibility as evaluate, approve_eligibility
     conn = get_connection()
     row = conn.execute("SELECT * FROM jobs WHERE url=?", (url,)).fetchone()
     if row is None:
@@ -343,7 +347,7 @@ def eligibility(
         console.print_json(data=evaluate(conn, dict(row)))
     except ValueError as exc:
         console.print(str(exc), markup=False, style="red")
-        raise typer.Exit(1)
+        raise typer.Exit(1) from None
 
 
 @app.command("import-job")
@@ -367,7 +371,7 @@ def import_job_command(
             console.print_json(data=prepare_job(result["job"]["url"], min_score))
     except (ValueError, RuntimeError) as exc:
         console.print(str(exc), markup=False, style="red")
-        raise typer.Exit(1)
+        raise typer.Exit(1) from None
 
 
 @app.command()
@@ -375,7 +379,8 @@ def recover(apply: bool = typer.Option(False, "--apply", help="Hold interrupted 
     """Inspect dead workers and recover their jobs without resubmitting."""
     _bootstrap()
     from workfolio.database import get_connection
-    from workfolio.operations import recover as do_recover, recoverable
+    from workfolio.operations import recover as do_recover
+    from workfolio.operations import recoverable
     rows = do_recover(get_connection()) if apply else recoverable(get_connection())
     table = Table("Job", "Last heartbeat", "Recovery")
     for row in rows:
@@ -405,13 +410,14 @@ def export_command(output: str, format: str = typer.Option("csv", "--format", he
     """Export application history and notes."""
     _bootstrap()
     from pathlib import Path
+
     from workfolio.database import get_connection
     from workfolio.operations import export_applications
     try:
         console.print(str(export_applications(get_connection(), Path(output), format)), markup=False)
     except (OSError, ValueError) as exc:
         console.print(str(exc), markup=False, style="red")
-        raise typer.Exit(1)
+        raise typer.Exit(1) from None
 
 
 @app.command()
@@ -419,26 +425,28 @@ def backup(output: str, include_secrets: bool = typer.Option(False, "--include-s
     """Back up the database and documents; credentials are excluded by default."""
     _bootstrap()
     from pathlib import Path
+
     from workfolio.database import get_connection
     from workfolio.operations import backup as create_backup
     try:
         console.print(str(create_backup(get_connection(), Path(output), include_secrets)), markup=False)
     except (OSError, ValueError) as exc:
         console.print(str(exc), markup=False, style="red")
-        raise typer.Exit(1)
+        raise typer.Exit(1) from None
 
 
 @app.command()
 def restore(archive: str, destination: str = typer.Option(..., "--destination", help="New data directory to create.")) -> None:
     """Restore a backup into a new directory; existing workspaces are never overwritten."""
     from pathlib import Path
+
     from workfolio.operations import restore as restore_backup
     try:
         console.print(str(restore_backup(Path(archive), Path(destination))), markup=False)
         console.print("Restored. Select this directory with WORKFOLIO_DIR; review resume versions before applying.")
     except Exception as exc:
         console.print(f"Restore failed: {type(exc).__name__}. Check the archive and destination.", markup=False, style="red")
-        raise typer.Exit(1)
+        raise typer.Exit(1) from None
 
 
 @app.command()
@@ -453,7 +461,7 @@ def web(
         serve(port=port, open_browser=not no_open)
     except OSError as exc:
         console.print(f"Could not start the local interface: {exc}", markup=False, style="red")
-        raise typer.Exit(1)
+        raise typer.Exit(1) from None
 
 
 @app.command()
@@ -467,8 +475,9 @@ def analyze(
     import uuid
     import webbrowser
     from pathlib import Path
+
     from workfolio import config
-    from workfolio.analysis import analyze_documents, add_ai_review, write_report
+    from workfolio.analysis import add_ai_review, analyze_documents, write_report
 
     try:
         resume = config.RESUME_PATH.read_text(encoding="utf-8")
@@ -477,7 +486,7 @@ def analyze(
     except (OSError, ValueError) as exc:
         console.print("Could not read resume.txt and profile.json. Run workfolio init or correct those files.", style="red")
         log.debug("Analysis input error: %s", type(exc).__name__)
-        raise typer.Exit(1)
+        raise typer.Exit(1) from None
     if ai:
         console.print("AI review sends redacted resume text and relevant profile context to your configured LLM provider.")
         try:
@@ -493,7 +502,7 @@ def analyze(
         path = write_report(report, directory)
     except OSError:
         console.print("Could not write analysis reports. Choose a writable --output directory.", style="red")
-        raise typer.Exit(1)
+        raise typer.Exit(1) from None
     counts = {priority: sum(f["priority"] == priority for f in report["findings"])
               for priority in ("high", "medium", "low")}
     console.print(f"Analysis complete: {counts['high']} high, {counts['medium']} medium, {counts['low']} low priority findings.")
@@ -513,9 +522,10 @@ def review(
 ) -> None:
     """Compare resumes and approve an exact version before auto-apply."""
     _bootstrap()
+    import webbrowser
+
     from workfolio.database import get_connection
     from workfolio.review import approve_resume, generate_review, is_approved
-    import webbrowser
 
     conn = get_connection()
     if not url:
@@ -548,7 +558,7 @@ def review(
                 webbrowser.open(path.resolve().as_uri())
     except (OSError, ValueError) as exc:
         console.print(f"Cannot review resume: {exc}", markup=False, style="red")
-        raise typer.Exit(1)
+        raise typer.Exit(1) from None
 
 
 @app.command()
@@ -561,6 +571,7 @@ def duplicates(
     """Explain duplicate matches and resolve false positives before applying."""
     _bootstrap()
     from rich.text import Text
+
     from workfolio.database import get_connection
     from workfolio.duplicates import DuplicateIndex, mark_separate, restore_check
 
@@ -579,7 +590,7 @@ def duplicates(
         listings = DuplicateIndex(conn).listings(url)
     except ValueError as exc:
         console.print(str(exc), style="red", markup=False)
-        raise typer.Exit(1)
+        raise typer.Exit(1) from None
     table = Table("Job", "Matching listing", "Confidence", "Why", "Application guard")
     for job in listings:
         for match in job["matches"]:
@@ -607,6 +618,7 @@ def applications(
     """Track outcomes, notes, follow-ups, and submission evidence."""
     _bootstrap()
     from rich.text import Text
+
     from workfolio.database import get_connection
     from workfolio.tracker import history, list_applications, update_application
 
@@ -627,7 +639,7 @@ def applications(
             retry_reviewed(conn, url)
         except ValueError as exc:
             console.print(str(exc), style="red", markup=False)
-            raise typer.Exit(1)
+            raise typer.Exit(1) from None
         console.print("Job released for retry. Resume approval is still required.", style="green")
         return
     try:
@@ -638,7 +650,7 @@ def applications(
         rows = list_applications(conn, url=url, stage=stage, due=due)
     except ValueError as exc:
         console.print(str(exc), markup=False, style="red")
-        raise typer.Exit(1)
+        raise typer.Exit(1) from None
     if not rows:
         console.print("No matching applications or follow-ups found.")
         return
@@ -696,8 +708,8 @@ def status() -> None:
 
     console.print(summary)
 
-    from workfolio.tracker import summary as tracker_summary
     from workfolio.database import get_connection
+    from workfolio.tracker import summary as tracker_summary
     outcomes = tracker_summary(get_connection())
     progress = Table("Application outcome", "Count")
     for stage, count in outcomes["by_stage"].items():
@@ -754,9 +766,14 @@ def dashboard() -> None:
 def doctor() -> None:
     """Check your setup and diagnose missing requirements."""
     import shutil
+
     from workfolio.config import (
-        load_env, PROFILE_PATH, RESUME_PATH, RESUME_PDF_PATH,
-        SEARCH_CONFIG_PATH, get_chrome_path,
+        PROFILE_PATH,
+        RESUME_PATH,
+        RESUME_PDF_PATH,
+        SEARCH_CONFIG_PATH,
+        get_chrome_path,
+        load_env,
     )
 
     load_env()
@@ -858,7 +875,7 @@ def doctor() -> None:
     console.print()
 
     # Tier summary
-    from workfolio.config import get_tier, TIER_LABELS
+    from workfolio.config import TIER_LABELS, get_tier
     tier = get_tier()
     console.print(f"[bold]Current tier: Tier {tier} — {TIER_LABELS[tier]}[/bold]")
 

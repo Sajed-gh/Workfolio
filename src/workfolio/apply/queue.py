@@ -4,9 +4,10 @@ import os
 import socket
 import uuid
 from datetime import datetime, timezone
+
 from workfolio import config
+from workfolio.budget import LimitReached, reserve
 from workfolio.controls import eligibility, screening_state
-from workfolio.budget import reserve, LimitReached
 from workfolio.duplicates import DuplicateIndex, canonical_url
 
 logger = logging.getLogger(__name__)
@@ -63,7 +64,7 @@ def claim_job(conn, target_url: str | None = None, min_score: int = 7,
                 params.extend(blocked_sites)
             url_clauses = ""
             if blocked_patterns:
-                url_clauses = " ".join(f"AND url NOT LIKE ?" for _ in blocked_patterns)
+                url_clauses = " ".join("AND url NOT LIKE ?" for _ in blocked_patterns)
                 params.extend(blocked_patterns)
             candidates = conn.execute(f"""
                 SELECT *

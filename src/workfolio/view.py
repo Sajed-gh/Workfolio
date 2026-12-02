@@ -35,7 +35,8 @@ def generate_dashboard(output_path: str | None = None) -> str:
 
     conn = get_connection()
 
-    from workfolio.tracker import list_applications, summary as tracker_summary
+    from workfolio.tracker import list_applications
+    from workfolio.tracker import summary as tracker_summary
     tracked = list_applications(conn)
     outcomes = tracker_summary(conn)
     tracker_rows = ""

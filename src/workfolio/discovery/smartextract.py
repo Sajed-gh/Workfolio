@@ -27,10 +27,10 @@ from bs4 import BeautifulSoup
 from playwright.sync_api import sync_playwright
 
 from workfolio import config
-from workfolio.controls import persist_job_metadata
-from workfolio.duplicates import structured_identity
 from workfolio.config import CONFIG_DIR
-from workfolio.database import init_db, get_stats
+from workfolio.controls import persist_job_metadata
+from workfolio.database import get_stats, init_db
+from workfolio.duplicates import structured_identity
 from workfolio.llm import get_client
 
 log = logging.getLogger(__name__)
@@ -309,7 +309,7 @@ def collect_page_intelligence(url: str, headless: bool = True) -> dict:
                 summary["type"] = "object"
                 summary["keys"] = list(data.keys())[:20]
 
-                def _explore_nested(obj, path_prefix, depth=0):
+                def _explore_nested(obj, path_prefix, depth=0, summary=summary):
                     if depth > 3 or not isinstance(obj, dict):
                         return
                     for key in list(obj.keys())[:15]:
@@ -430,7 +430,7 @@ def format_strategy_briefing(intel: dict) -> str:
             sections.append(f"\nJSON-LD: {len(job_postings)} JobPosting entries found (usable!)")
             sections.append(f"First JobPosting:\n{json.dumps(job_postings[0], indent=2)[:3000]}")
         else:
-            sections.append(f"\nJSON-LD: NO JobPosting entries (json_ld strategy will NOT work)")
+            sections.append("\nJSON-LD: NO JobPosting entries (json_ld strategy will NOT work)")
         if other:
             types = [j.get("@type", "?") if isinstance(j, dict) else "?" for j in other]
             sections.append(f"Other JSON-LD types (NOT job data): {types}")

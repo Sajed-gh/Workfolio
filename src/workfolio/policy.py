@@ -1,10 +1,12 @@
 """Validated policy storage shared by screening, eligibility, and budget controls."""
 from __future__ import annotations
+
 import copy
 import json
 import math
 import re
 from datetime import datetime, timezone
+
 from workfolio import config
 
 DEFAULTS = {"daily_application_limit": 20, "daily_spend_limit_usd": 0,

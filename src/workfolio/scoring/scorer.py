@@ -10,8 +10,8 @@ import re
 import time
 from datetime import datetime, timezone
 
-from workfolio.controls import LimitReached
 from workfolio.config import RESUME_PATH
+from workfolio.controls import LimitReached
 from workfolio.database import get_connection, get_jobs_by_stage
 from workfolio.llm import get_client
 
@@ -135,8 +135,7 @@ def run_scoring(limit: int = 0, rescore: bool = False, url: str | None = None) -
 
     # Convert sqlite3.Row to dicts if needed
     if jobs and not isinstance(jobs[0], dict):
-        columns = jobs[0].keys()
-        jobs = [dict(zip(columns, row)) for row in jobs]
+        jobs = [dict(row) for row in jobs]
 
     log.info("Scoring %d jobs sequentially...", len(jobs))
     t0 = time.time()

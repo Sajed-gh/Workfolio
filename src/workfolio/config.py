@@ -5,6 +5,7 @@ import platform
 import shutil
 from pathlib import Path
 
+
 # User data directory — all user-specific files live here
 def workspace_dir() -> Path:
     """Use Workfolio settings, retaining access to an existing upstream workspace."""

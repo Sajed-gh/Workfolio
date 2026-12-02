@@ -30,7 +30,7 @@ dependencies = [
     ]
 
 [project.optional-dependencies]
-dev = ["pytest>=7.0", "ruff>=0.1"]
+dev = ["pytest>=7.0", "ruff==0.17.6", "pre-commit>=4,<5"]
 
 [project.scripts]
 workfolio = "workfolio.cli:app"
@@ -48,3 +48,9 @@ artifacts = ["src/workfolio/config/*.yaml", "src/workfolio/web/*.html", "src/wor
 [tool.ruff]
 target-version = "py311"
 line-length = 120
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I", "B"]
+
+[tool.ruff.lint.flake8-bugbear]
+extend-immutable-calls = ["typer.Argument", "typer.Option"]
