@@ -4,8 +4,6 @@ resume.txt
 resume.pdf
 *.env
 .env.*
-scripts
-tests
 
 # Runtime artifacts
 *.db

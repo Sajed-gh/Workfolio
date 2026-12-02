@@ -40,6 +40,7 @@ from workfolio.apply.dashboard import (
     render_full,
     update_state,
 )
+from workfolio.apply.dashboard import get_state as get_state
 from workfolio.apply.queue import claim_job
 from workfolio.apply.runner import AgentRunner
 from workfolio.apply.verification import capture_baseline, capture_evidence

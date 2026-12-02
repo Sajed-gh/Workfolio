@@ -1,0 +1,55 @@
+{
+  "personal": {
+    "full_name": "Your Name",
+    "preferred_name": "Your",
+    "email": "you@example.com",
+    "phone": "555-123-4567",
+    "address": "",
+    "city": "Your City",
+    "province_state": "Your State",
+    "country": "Your Country",
+    "postal_code": "",
+    "linkedin_url": "",
+    "github_url": "",
+    "portfolio_url": "",
+    "website_url": "",
+    "password": ""
+  },
+  "work_authorization": {
+    "legally_authorized_to_work": false,
+    "require_sponsorship": false,
+    "work_permit_type": ""
+  },
+  "compensation": {
+    "salary_expectation": "",
+    "salary_currency": "USD",
+    "salary_range_min": "",
+    "salary_range_max": ""
+  },
+  "experience": {
+    "years_of_experience_total": "",
+    "education_level": "",
+    "current_title": "",
+    "target_role": ""
+  },
+  "skills_boundary": {
+    "programming_languages": [],
+    "frameworks": [],
+    "tools": []
+  },
+  "resume_facts": {
+    "preserved_companies": [],
+    "preserved_projects": [],
+    "preserved_school": "",
+    "real_metrics": []
+  },
+  "availability": {
+    "earliest_start_date": ""
+  },
+  "eeo_voluntary": {
+    "gender": "Decline to self-identify",
+    "race_ethnicity": "Decline to self-identify",
+    "veteran_status": "Decline to self-identify",
+    "disability_status": "I do not wish to answer"
+  }
+}
